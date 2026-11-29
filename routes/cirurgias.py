@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -428,6 +429,104 @@ def gerar_rascunho_tecnico(
         )
     fontes = list(dict.fromkeys(re.findall(r"^\[\d+\] \((.+)\)$", referencias, re.M)))
     return {"descricao_tecnica": texto, "fontes": fontes}
+
+
+# --- SUGESTÃO DE PROTOCOLO ANESTÉSICO (escolhe só fármacos VALIDADOS; a dose vem da biblioteca, não do modelo) ---
+
+PROMPT_PROTOCOLO = (
+    "Você é um anestesiologista veterinário apoiando a montagem de um RASCUNHO de protocolo anestésico.\n"
+    "Escolha SOMENTE fármacos da lista de FÁRMACOS VALIDADOS. Não sugira doses: elas são calculadas depois, a partir da biblioteca validada.\n"
+    "Para cada escolha, indique a fase: mpa (pré-anestesia e analgesia), inducao ou manutencao.\n"
+    "Se houver suspeita de hepatopatia ou shunt portossistêmico, prefira fármacos de menor dependência de metabolização hepática "
+    "e considere o risco de acúmulo e sedação prolongada. Benzodiazepínicos só entram se o caso tiver crise convulsiva; "
+    "a decisão final de conduta, titulação e monitoramento é do médico-veterinário.\n"
+    "Escolha no máximo 6 fármacos, somente os justificados pelo caso.\n"
+    "Responda SOMENTE com JSON: {\"itens\": [{\"id\": 0, \"fase\": \"mpa|inducao|manutencao\", \"motivo\": \"...\"}]}\n\n"
+)
+
+
+def _especie_farmaco(valor) -> Optional[str]:
+    v = unicodedata.normalize("NFKD", str(valor or "")).encode("ascii", "ignore").decode().upper()
+    if v.startswith("CAN") or v.startswith("CAO"):
+        return "CANINO"
+    if v.startswith("FEL") or v.startswith("GAT"):
+        return "FELINO"
+    return None
+
+
+@router.post("/sugestao-protocolo/{cirurgia_id}")
+def sugerir_protocolo(
+    cirurgia_id: int,
+    usuario_logado = Depends(exigir_perfil(["ADMIN", "VETERINARIO"])),
+    db: Session = Depends(get_db),
+):
+    """Escolhe, entre os fármacos VALIDADOS da espécie, os adequados ao caso e a fase de cada um. Doses ficam com o front (biblioteca)."""
+    l = db.execute(text("""
+        SELECT a.especie, COALESCE(c.peso_atendimento, a.peso) AS peso, c.queixa_principal, c.historico_clinico,
+               c.exame_fisico, c.suspeita_diagnostica, c.justificativa_cirurgica
+        FROM procedimentos_cirurgicos p
+        JOIN consulta c ON c.id = p.consulta_id
+        JOIN animal a ON a.id = c.animal_id
+        WHERE p.id = :i
+    """), {"i": cirurgia_id}).mappings().first()
+    if not l:
+        raise HTTPException(status_code=404, detail="Procedimento cirúrgico não encontrado.")
+    especie = _especie_farmaco(l["especie"])
+    if not especie:
+        raise HTTPException(status_code=422, detail="Espécie não reconhecida para o protocolo.")
+    peso = float(l["peso"]) if l["peso"] is not None else None
+    if not peso or peso <= 0:
+        raise HTTPException(status_code=422, detail="Informe o peso do paciente antes de sugerir o protocolo.")
+
+    farmacos = db.execute(text(
+        "SELECT id, nome, classe, via, observacoes FROM anestesia_farmaco "
+        "WHERE ativo = true AND status = 'VALIDADO' AND especie = :e ORDER BY classe, nome"
+    ), {"e": especie}).mappings().all()
+    if not farmacos:
+        raise HTTPException(status_code=422, detail="Não há fármacos validados para esta espécie na biblioteca.")
+    ids_validos = {int(f["id"]) for f in farmacos}
+
+    lista = "\n".join(
+        f"id={f['id']} | {f['nome']} | classe: {f['classe']} | via: {f['via'] or '-'} | obs: {(f['observacoes'] or '-')[:160]}"
+        for f in farmacos
+    )
+    caso = (
+        f"Espécie: {especie}. Peso: {peso} kg.\n"
+        f"Queixa principal: {l['queixa_principal'] or '-'}\n"
+        f"Histórico clínico: {l['historico_clinico'] or '-'}\n"
+        f"Exame físico: {l['exame_fisico'] or '-'}\n"
+        f"Suspeita diagnóstica: {l['suspeita_diagnostica'] or '-'}\n"
+        f"Justificativa da indicação cirúrgica: {l['justificativa_cirurgica'] or '-'}"
+    )
+    prompt = PROMPT_PROTOCOLO + "FÁRMACOS VALIDADOS DISPONÍVEIS:\n" + lista + "\n\nCASO:\n" + caso
+
+    def validar(dados: dict) -> dict:
+        if not isinstance(dados, dict) or not isinstance(dados.get("itens"), list):
+            raise ValueError("resposta fora do formato")
+        itens = []
+        for it in dados["itens"][:6]:
+            if not isinstance(it, dict):
+                continue
+            try:
+                fid = int(it.get("id"))
+            except (TypeError, ValueError):
+                continue
+            fase = str(it.get("fase") or "").strip().lower()
+            if fid not in ids_validos or fase not in ("mpa", "inducao", "manutencao"):
+                continue
+            itens.append({"id": fid, "fase": fase, "motivo": str(it.get("motivo") or "").strip()[:200]})
+        if not itens:
+            raise ValueError("nenhum fármaco válido na resposta")
+        return {"itens": itens}
+
+    try:
+        resp = gerar_json(db, prompt, validar=validar, timeout=90)
+    except IAIndisponivelError:
+        raise HTTPException(status_code=503, detail="A IA está indisponível no momento. Monte o protocolo manualmente.")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="A IA não sugeriu fármacos adequados para este caso. Monte o protocolo manualmente.")
+
+    return {"itens": dict(resp.dados)["itens"], "peso": peso, "especie": especie}
 
 
 # --- ROTAS DE FICHA ANESTÉSICA ---
