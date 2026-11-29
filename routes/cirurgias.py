@@ -442,7 +442,7 @@ PROMPT_PROTOCOLO = (
     "e considere o risco de acúmulo e sedação prolongada. Benzodiazepínicos só entram se o caso tiver crise convulsiva; "
     "a decisão final de conduta, titulação e monitoramento é do médico-veterinário.\n"
     "Em hepatopatia grave, para fluidos prefira, quando houver opção na lista, cristaloide sem lactato; a escolha final é do médico-veterinário.\n"
-    "Escolha no máximo 6 fármacos, somente os justificados pelo caso.\n"
+    "Escolha no máximo 6 fármacos, somente os justificados pelo caso. O motivo deve ter no máximo duas frases curtas.\n"
     "Responda SOMENTE com JSON: {\"itens\": [{\"id\": 0, \"fase\": \"mpa|inducao|manutencao|fluidos\", \"motivo\": \"...\"}]}\n\n"
 )
 
@@ -516,7 +516,7 @@ def sugerir_protocolo(
             fase = str(it.get("fase") or "").strip().lower()
             if fid not in ids_validos or fase not in ("mpa", "inducao", "manutencao", "fluidos"):
                 continue
-            itens.append({"id": fid, "fase": fase, "motivo": str(it.get("motivo") or "").strip()[:200]})
+            itens.append({"id": fid, "fase": fase, "motivo": str(it.get("motivo") or "").strip()[:400]})
         if not itens:
             raise ValueError("nenhum fármaco válido na resposta")
         return {"itens": itens}
