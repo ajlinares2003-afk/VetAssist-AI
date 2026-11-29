@@ -533,6 +533,13 @@ def sugerir_protocolo(
 
 # --- ROTAS DE FICHA ANESTÉSICA ---
 
+# O modelo ORM guarda procedimento_id; o schema de resposta espera cirurgia_id.
+def _resposta_ficha(ficha):
+    dados = {c.name: getattr(ficha, c.name) for c in ficha.__table__.columns}
+    dados["cirurgia_id"] = ficha.procedimento_id
+    return dados
+
+
 @router.post("/fichas-anestesicas", response_model=FichaAnestesicaResponse)
 def salvar_ficha_anestesica(
     dados: FichaAnestesicaCreate,
@@ -554,7 +561,7 @@ def salvar_ficha_anestesica(
         ficha_existente.fluidoterapia = dados.fluidoterapia
         db.commit()
         db.refresh(ficha_existente)
-        return ficha_existente
+        return _resposta_ficha(ficha_existente)
 
     nova_ficha = FichaAnestesica(
         procedimento_id=dados.cirurgia_id,
@@ -566,7 +573,7 @@ def salvar_ficha_anestesica(
     db.add(nova_ficha)
     db.commit()
     db.refresh(nova_ficha)
-    return nova_ficha
+    return _resposta_ficha(nova_ficha)
 
 
 @router.get("/fichas-anestesicas/{cirurgia_id}", response_model=FichaAnestesicaResponse)
@@ -578,7 +585,7 @@ def buscar_ficha_anestesica(
     ficha = db.query(FichaAnestesica).filter(FichaAnestesica.procedimento_id == cirurgia_id).first()
     if not ficha:
         raise HTTPException(status_code=404, detail="Ficha anestésica não encontrada para este procedimento.")
-    return ficha
+    return _resposta_ficha(ficha)
 
 
 # --- ROTAS DE MONITORAMENTO TRANSOPERATÓRIO (AFERIÇÕES) ---
