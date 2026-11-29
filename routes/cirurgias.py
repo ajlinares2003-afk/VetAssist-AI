@@ -531,4 +531,5 @@ def listar_veterinarios_cirurgia(
     usuario_logado: str = Depends(obter_usuario_logado)
 ):
     veterinarios = db.query(Usuario).filter(Usuario.perfil == "VETERINARIO").all()
-    return veterinarios
+    # devolve só o necessário: nunca o hash de senha
+    return [{"id": v.id, "nome": v.nome, "crmv": v.crmv, "consultorio_padrao": v.consultorio_padrao} for v in veterinarios]
