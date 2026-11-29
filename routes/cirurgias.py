@@ -443,7 +443,7 @@ PROMPT_PROTOCOLO = (
     "a decisão final de conduta, titulação e monitoramento é do médico-veterinário.\n"
     "Em hepatopatia grave, para fluidos prefira, quando houver opção na lista, cristaloide sem lactato; a escolha final é do médico-veterinário.\n"
     "Escolha no máximo 6 fármacos, somente os justificados pelo caso.\n"
-    "Responda SOMENTE com JSON: {\"itens\": [{\"id\": 0, \"fase\": \"mpa|inducao|manutencao\", \"motivo\": \"...\"}]}\n\n"
+    "Responda SOMENTE com JSON: {\"itens\": [{\"id\": 0, \"fase\": \"mpa|inducao|manutencao|fluidos\", \"motivo\": \"...\"}]}\n\n"
 )
 
 
