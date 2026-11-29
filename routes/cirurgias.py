@@ -194,7 +194,7 @@ def _validar_farmaco(f: FarmacoIn):
         raise HTTPException(status_code=400, detail="A dose padrão deve estar entre a mínima e a máxima.")
     if f.especie not in ("CANINO", "FELINO"):
         raise HTTPException(status_code=400, detail="Espécie deve ser CANINO ou FELINO.")
-    if f.unidade_dose not in ("mg/kg", "mcg/kg", "mL/kg", "mL/kg/h"):
+    if f.unidade_dose not in ("mg/kg", "mcg/kg", "mL/kg", "mL/kg/h", "% CAM/manut"):
         raise HTTPException(status_code=400, detail="Unidade de dose inválida.")
     if f.concentracao is not None and (f.concentracao <= 0 or f.unidade_conc not in ("mg/mL", "mcg/mL")):
         raise HTTPException(status_code=400, detail="Informe a concentração (maior que zero) e a unidade (mg/mL ou mcg/mL).")
