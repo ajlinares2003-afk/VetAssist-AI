@@ -442,6 +442,10 @@ PROMPT_PROTOCOLO = (
     "e considere o risco de acúmulo e sedação prolongada. Benzodiazepínicos só entram se o caso tiver crise convulsiva; "
     "a decisão final de conduta, titulação e monitoramento é do médico-veterinário.\n"
     "Em hepatopatia grave, para fluidos prefira, quando houver opção na lista, cristaloide sem lactato; a escolha final é do médico-veterinário.\n"
+    "Em procedimento cirúrgico, quando houver opção validada e indicação no caso, inclua na fase manutencao um bloqueio locorregional "
+    "(anestésico local sem vasoconstritor) e a antibioticoprofilaxia, conforme o procedimento. Analgesia pós-operatória fica na fase mpa.\n"
+    "AINEs (ex.: meloxicam) não devem entrar em hepatopatia grave, ASA III ou risco de disfunção renal/coagulação sem justificativa clínica; "
+    "se entrarem, o motivo deve dizer isso.\n"
     "Escolha no máximo 6 fármacos, somente os justificados pelo caso. O motivo deve ter no máximo duas frases curtas.\n"
     "Responda SOMENTE com JSON: {\"itens\": [{\"id\": 0, \"fase\": \"mpa|inducao|manutencao|fluidos\", \"motivo\": \"...\"}]}\n\n"
 )
