@@ -436,10 +436,12 @@ def gerar_rascunho_tecnico(
 PROMPT_PROTOCOLO = (
     "Você é um anestesiologista veterinário apoiando a montagem de um RASCUNHO de protocolo anestésico.\n"
     "Escolha SOMENTE fármacos da lista de FÁRMACOS VALIDADOS. Não sugira doses: elas são calculadas depois, a partir da biblioteca validada.\n"
-    "Para cada escolha, indique a fase: mpa (pré-anestesia e analgesia), inducao ou manutencao.\n"
+    "Para cada escolha, indique a fase: mpa (pré-anestesia e analgesia), inducao, manutencao (inalatórios, bloqueios locorregionais, antibioticoprofilaxia) "
+    "ou fluidos (fluidoterapia).\n"
     "Se houver suspeita de hepatopatia ou shunt portossistêmico, prefira fármacos de menor dependência de metabolização hepática "
     "e considere o risco de acúmulo e sedação prolongada. Benzodiazepínicos só entram se o caso tiver crise convulsiva; "
     "a decisão final de conduta, titulação e monitoramento é do médico-veterinário.\n"
+    "Em hepatopatia grave, para fluidos prefira, quando houver opção na lista, cristaloide sem lactato; a escolha final é do médico-veterinário.\n"
     "Escolha no máximo 6 fármacos, somente os justificados pelo caso.\n"
     "Responda SOMENTE com JSON: {\"itens\": [{\"id\": 0, \"fase\": \"mpa|inducao|manutencao\", \"motivo\": \"...\"}]}\n\n"
 )
@@ -512,7 +514,7 @@ def sugerir_protocolo(
             except (TypeError, ValueError):
                 continue
             fase = str(it.get("fase") or "").strip().lower()
-            if fid not in ids_validos or fase not in ("mpa", "inducao", "manutencao"):
+            if fid not in ids_validos or fase not in ("mpa", "inducao", "manutencao", "fluidos"):
                 continue
             itens.append({"id": fid, "fase": fase, "motivo": str(it.get("motivo") or "").strip()[:200]})
         if not itens:
