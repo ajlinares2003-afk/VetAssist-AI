@@ -1409,6 +1409,36 @@ def _resposta_barragem_receita(doenca: dict, peso: Optional[float]) -> dict:
     }
 
 
+
+# Acentos que a IA costuma omitir em textos clínicos. Só palavras que quase nunca têm outro sentido em português.
+_ACENTOS_CLINICOS = {
+    "liquido": "líquido", "liquidos": "líquidos", "cardiaco": "cardíaco", "cardiacos": "cardíacos",
+    "cardiaca": "cardíaca", "cardiacas": "cardíacas", "continuo": "contínuo", "continuos": "contínuos",
+    "pressao": "pressão", "hipoperfusao": "hipoperfusão", "hemoperitonio": "hemoperitônio",
+    "funcao": "função", "fisiologico": "fisiológico", "tambem": "também", "nao": "não",
+}
+_RE_ACENTOS = re.compile(r"\b(" + "|".join(sorted(map(re.escape, _ACENTOS_CLINICOS), key=len, reverse=True)) + r")\b",
+                         re.IGNORECASE)
+
+
+def _corrigir_acentos(valor):
+    """Aplica as correções de acento em todos os textos de uma estrutura (dict, lista ou string)."""
+    if isinstance(valor, str):
+        def trocar(m):
+            certo = _ACENTOS_CLINICOS[m.group(0).lower()]
+            if m.group(0).isupper():
+                return certo.upper()
+            if m.group(0)[0].isupper():
+                return certo[0].upper() + certo[1:]
+            return certo
+        return _RE_ACENTOS.sub(trocar, valor)
+    if isinstance(valor, list):
+        return [_corrigir_acentos(x) for x in valor]
+    if isinstance(valor, dict):
+        return {k: _corrigir_acentos(x) for k, x in valor.items()}
+    return valor
+
+
 @router.post("/sugerir-receita")
 def sugerir_receita(
     ctx: ContextoClinico,
@@ -1503,6 +1533,7 @@ def sugerir_receita(
         texto_caso=_texto_do_caso(d),
         suspeita=d.get("suspeita_diagnostica") or "",
     )
+    receita = _corrigir_acentos(receita)
 
     # Segunda barragem, agora sobre a SAÍDA do LLM: se ele mesmo apontou doença oficial que a
     # detecção do parecer não pegou, a receita é descartada e vale o alerta fixo.
@@ -2212,8 +2243,8 @@ def sugerir_exames(
         aviso = "Retorno: nenhum exame adicional é necessário pelo parecer."
     if ja_realizados:
         resposta_exames = _anotar_momento(exames_ia)   # sem os 'garantidos': eles poderiam reinserir o exame já feito
-        return {"exames": resposta_exames, "ja_realizados": ja_realizados, "provedor": resp.provedor,
-                "modelo": resp.modelo, "aviso": aviso}
+        return _corrigir_acentos({"exames": resposta_exames, "ja_realizados": ja_realizados, "provedor": resp.provedor,
+                "modelo": resp.modelo, "aviso": aviso})
     resp_final = {
         "exames": _garantir_exames_cardiacos(_garantir_urinalise_checkup(_garantir_coagulograma_hepatico(_ajustar_exames_esporotricose(_garantir_exame_da_suspeita(
             _garantir_triagem_brucella(exames_ia, d), d, MAX_EXAMES_CHECKUP if d.get("solicitar_exames_preventivos") else MAX_EXAMES),
@@ -2226,7 +2257,7 @@ def sugerir_exames(
         "aviso": aviso,
     }
     resp_final["exames"] = _anotar_momento(resp_final["exames"])
-    return resp_final
+    return _corrigir_acentos(resp_final)
 
 
 # --------------------------------------------------------------------------- #
