@@ -34,6 +34,7 @@ class Triagem(Base):
     frequencia_cardiaca = Column(Integer, nullable=True)
     frequencia_respiratoria = Column(Integer, nullable=True)
     tpc_segundos = Column(Float, nullable=True)        # decimal (ex.: 2,5 s); coluna double precision no banco
+    pas = Column(Integer, nullable=True)               # pressão arterial sistólica (mmHg)
     desidratacao = Column(Integer, nullable=True)
     mucosas = Column(Text, nullable=True) 
     

@@ -83,6 +83,7 @@ class TriagemCreate(BaseModel):
     frequencia_cardiaca: Optional[int] = None
     frequencia_respiratoria: Optional[int] = None
     tpc_segundos: Optional[float] = None
+    pas: Optional[int] = None
     mucosas: Optional[str] = "Normocoradas"
     desidratacao_percentual: Optional[int] = None
     queixa_principal: str
@@ -101,6 +102,7 @@ class AvaliacaoIARequest(BaseModel):
     frequencia_cardiaca: Optional[int] = None
     frequencia_respiratoria: Optional[int] = None
     tpc_segundos: Optional[float] = None
+    pas: Optional[int] = None
     mucosas: Optional[str] = "Normocoradas"
 
 class ReferenciasIARequest(BaseModel):
@@ -237,7 +239,7 @@ def _assinatura_avaliacao(dados, queixa_norm: str) -> str:
         "animal": dados.animal_id, "especie": _normalizar(dados.especie or ""), "raca": _normalizar(dados.raca or ""),
         "queixa": " ".join(_normalizar(queixa_norm).split()),
         "t": dados.temperatura, "fc": dados.frequencia_cardiaca, "fr": dados.frequencia_respiratoria,
-        "tpc": dados.tpc_segundos, "muc": _normalizar(dados.mucosas or ""),
+        "tpc": dados.tpc_segundos, "pas": dados.pas, "muc": _normalizar(dados.mucosas or ""),
     }
     return hashlib.sha1(json.dumps(base, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
@@ -577,6 +579,7 @@ def avaliar_triagem_ia(
         f"- Frequência cardíaca: {_valor_ou_nao_aferido(dados.frequencia_cardiaca, 'bpm')}\n"
         f"- Frequência respiratória: {_valor_ou_nao_aferido(dados.frequencia_respiratoria, 'ir/min')}\n"
         f"- TPC: {_valor_ou_nao_aferido(dados.tpc_segundos, 's')}\n"
+        f"- Pressão arterial sistólica: {_valor_ou_nao_aferido(dados.pas, 'mmHg')}\n"
         f"- Mucosas: {dados.mucosas or 'não informadas'}\n\n"
         f"{_contexto_referencia(bib_ref, pendente_ref, aviso_faixa)}\n"
         "REGRAS:\n"
@@ -586,6 +589,8 @@ def avaliar_triagem_ia(
         "ou queixa sistêmica relevante, com o paciente estável); VERDE = pouco urgente (sinais vitais dentro das faixas, queixa leve); "
         "AZUL = não urgente (rotina, retorno, vacina).\n"
         "- 'não aferido' NÃO significa normal; não presuma valores.\n"
+        "- PAS (pressão arterial sistólica): abaixo de 90 mmHg indica hipotensão e sinal de choque ou hipoperfusão; "
+        "acima de 180 mmHg indica hipertensão. Quando alterada, classifique no mínimo como LARANJA.\n"
         "- Compare os valores com as faixas da espécie E da faixa etária informadas, nunca com as de gato ou cão doméstico.\n"
         "- Em dúvida entre dois níveis, escolha o mais urgente.\n\n"
         "Retorne estritamente um objeto JSON puro com exatamente estas chaves:\n"
@@ -640,6 +645,7 @@ def criar_ou_atualizar_triagem(
         triagem_db.frequencia_cardiaca = dados.frequencia_cardiaca
         triagem_db.frequencia_respiratoria = dados.frequencia_respiratoria
         triagem_db.tpc_segundos = dados.tpc_segundos
+        triagem_db.pas = dados.pas
         triagem_db.mucosas = dados.mucosas
         triagem_db.desidratacao = dados.desidratacao_percentual
         triagem_db.queixa_principal = dados.queixa_principal
@@ -654,6 +660,7 @@ def criar_ou_atualizar_triagem(
             frequencia_cardiaca=dados.frequencia_cardiaca,
             frequencia_respiratoria=dados.frequencia_respiratoria,
             tpc_segundos=dados.tpc_segundos,
+            pas=dados.pas,
             mucosas=dados.mucosas,
             desidratacao=dados.desidratacao_percentual,
             queixa_principal=dados.queixa_principal,
@@ -741,6 +748,7 @@ def buscar_triagem_por_consulta(
             "frequencia_cardiaca": triagem_db.frequencia_cardiaca,
             "frequencia_respiratoria": triagem_db.frequencia_respiratoria,
             "tpc_segundos": triagem_db.tpc_segundos,
+            "pas": triagem_db.pas,
             "mucosas": triagem_db.mucosas,
             "queixa_principal": triagem_db.queixa_principal,
             "observacoes": getattr(triagem_db, 'observacoes', "")
