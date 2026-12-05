@@ -54,6 +54,19 @@ def _classificar_sinal(valor, ref_texto):
     return "ACIMA das faixas de repouso e clínica" if v > max(r2, c2) else "ABAIXO das faixas de repouso e clínica"
 
 
+def _classificar_pas(valor) -> Optional[str]:
+    """PAS em mmHg: classificação fixa do sistema (limites a validar pela veterinária)."""
+    try:
+        v = float(str(valor).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+    if v < 90:
+        return "ABAIXO de 90 mmHg (hipotensão: sinal de choque ou hipoperfusão)"
+    if v > 180:
+        return "ACIMA de 180 mmHg (hipertensão sistêmica)"
+    return "dentro do esperado (entre 90 e 180 mmHg)"
+
+
 def _bloco_faixas_referencia(db, animal_id, valores=None) -> str:
     """Faixas de referência dos sinais vitais da biblioteca (as MESMAS que a tela de Atendimento mostra),
     para o parecer usar a mesma referência. Só leitura; qualquer falha devolve "" e o parecer segue sem elas."""
@@ -90,6 +103,9 @@ def _bloco_faixas_referencia(db, animal_id, valores=None) -> str:
         frase = _classificar_sinal((valores or {}).get(chave), ref.get(chave))
         if frase:
             verdicts.append(f"- {rotulo} {(valores or {}).get(chave)} {unid}: {frase}.\n")
+    frase_pas = _classificar_pas((valores or {}).get("pas"))
+    if frase_pas:
+        verdicts.append(f"- PAS {(valores or {}).get('pas')} mmHg: {frase_pas}.\n")
     classificacao = (
         "CLASSIFICAÇÃO JÁ CALCULADA PELO SISTEMA (use exatamente estas frases; não refaça a comparação):\n"
         + "".join(verdicts) if verdicts else ""
@@ -626,6 +642,7 @@ def sugestoes_copiloto_multimodal(
     frequencia_cardiaca: Optional[str] = Form(None),
     frequencia_respiratoria: Optional[str] = Form(None),
     tpc_segundos: Optional[str] = Form(None),
+    pas: Optional[str] = Form(None),
     mucosas: Optional[str] = Form(None),
     ecc: Optional[str] = Form(None),
     solicitar_exames_preventivos: Optional[str] = Form("false"),
@@ -724,7 +741,7 @@ def sugestoes_copiloto_multimodal(
         else:
             bloco_referencias = regra_referencias = ""
 
-        bloco_faixas = _bloco_faixas_referencia(db, animal_id, {"temperatura": temperatura, "fc": frequencia_cardiaca, "fr": frequencia_respiratoria})
+        bloco_faixas = _bloco_faixas_referencia(db, animal_id, {"temperatura": temperatura, "fc": frequencia_cardiaca, "fr": frequencia_respiratoria, "pas": pas})
 
         def _prompt_base(linha_anexos: str, regra_anexos: str) -> str:
             return (
@@ -737,7 +754,7 @@ def sugestoes_copiloto_multimodal(
             f"{linha_anexos}"
             f"- Parâmetros Vitais: Temperatura={temperatura} °C | FC (frequência cardíaca)={frequencia_cardiaca} bpm | "
             f"FR (frequência respiratória)={frequencia_respiratoria} ir/min | "
-            f"TPC (Tempo de Preenchimento Capilar)={tpc_segundos} s | Mucosas={mucosas} | "
+            f"TPC (Tempo de Preenchimento Capilar)={tpc_segundos} s | PAS (pressão arterial sistólica)={pas or 'não informada'} mmHg | Mucosas={mucosas} | "
             f"ECC (Escore de Condição Corporal, escala 1 a 9)={ecc or 'não informado'}\n\n"
             f"{bloco_faixas}"
             f"{bloco_referencias}"
@@ -787,7 +804,7 @@ def sugestoes_copiloto_multimodal(
             f"A SUSPEITA deve estar SEMPRE em português do Brasil, sem termos nem siglas em inglês "
             f"(escreva o nome da doença por extenso em português). "
             f"Cite UMA única doença na SUSPEITA, sem parênteses com outra doença; os diferenciais vão em SUGESTOES.\n"
-            f"5. Comente o estado do TPC e Mucosas.\n"
+            f"5. Comente o estado do TPC e Mucosas. Se a PAS foi informada, cite o valor exato e a classificação já calculada pelo sistema (na seção de avaliação clínica e sinais vitais), mesmo que esteja dentro do esperado.\n"
             f"6. TPC significa Tempo de Preenchimento Capilar.\n"
             f"7. Não sugira condutas de medicina humana.\n"
             f"8. Proporcionalidade na analgesia (ex: opioides só para dor moderada/grave).\n"
