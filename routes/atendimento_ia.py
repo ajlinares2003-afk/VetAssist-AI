@@ -1823,7 +1823,9 @@ def _garantir_pre_anestesia_retorno(exames: list, d: dict) -> list:
                        "justificativa": "Hepatopatia reduz a síntese de fatores de coagulação: avaliar antes de sedação, anestesia ou cirurgia."})
     if "glicemia" not in presentes and "glicemia" not in feitos:
         faltam.append({"nome": "Glicemia (jejum e seriada)", "categoria": "LABORATORIAL", "prioridade": "ROTINA",
-                       "justificativa": "Risco de hipoglicemia em shunt e jejum pré-anestésico: avaliar antes do procedimento."})
+                       "justificativa": ("Risco de hipoglicemia em shunt e jejum pré-anestésico: avaliar antes do procedimento."
+                                         if _suspeita_shunt(d) else
+                                         "Risco de hipoglicemia em jejum pré-anestésico: avaliar antes do procedimento.")})
     return exames + faltam
 
 
