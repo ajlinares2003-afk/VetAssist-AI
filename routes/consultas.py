@@ -132,6 +132,9 @@ _VAZAMENTOS_PARECER = (
     re.compile(r"\s*\(\s*(?:ver\s+)?\[\d+\]\s*\)"),                                       # "(ver [1])"
     re.compile(r"\s*\[\d+\]"),                                                              # "[1]"
 )
+_ERROS_TERMOS_PARECER = (
+    (re.compile(r"(?i)\bheamo"), lambda m: "hemo" if m.group(0)[0].islower() else "Hemo"),  # heamoadome -> hemoabdome
+)
 _DOR_INTENSA = re.compile(r"(?i)(\bdor(?:\s+[\wçãõáéíóúâêô-]+){0,3}?)\s+intensa\b")
 
 
@@ -263,6 +266,8 @@ def _higienizar_parecer(texto: str, dados_caso: str, suspeita: str = "", idade=N
     if not texto:
         return texto
     for padrao, troca in _SUBS_PARECER:
+        texto = padrao.sub(troca, texto)
+    for padrao, troca in _ERROS_TERMOS_PARECER:
         texto = padrao.sub(troca, texto)
     for padrao in _VAZAMENTOS_PARECER:
         texto = padrao.sub("", texto)

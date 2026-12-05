@@ -1851,7 +1851,9 @@ def _garantir_pre_anestesia_retorno(exames: list, d: dict) -> list:
     faltam = []
     if "coagulacao" not in presentes and "coagulograma" not in presentes and "coagulograma" not in feitos:
         faltam.append({"nome": "Coagulograma (TP e TTPA)", "categoria": "LABORATORIAL", "prioridade": "ROTINA",
-                       "justificativa": "Hepatopatia reduz a síntese de fatores de coagulação: avaliar antes de sedação, anestesia ou cirurgia."})
+                       "justificativa": ("Hepatopatia reduz a síntese de fatores de coagulação: avaliar antes de sedação, anestesia ou cirurgia."
+                                         if _suspeita_shunt(d) or re.search(r"hepatopat|insuficiencia hepatica|falencia hepatica", base) else
+                                         "Avaliar a hemostasia antes de sedação, anestesia ou cirurgia: alterações podem vir de perda sanguínea, choque ou doença hepática.")})
     if "glicemia" not in presentes and "glicemia" not in feitos:
         faltam.append({"nome": "Glicemia (jejum e seriada)", "categoria": "LABORATORIAL", "prioridade": "ROTINA",
                        "justificativa": ("Risco de hipoglicemia em shunt e jejum pré-anestésico: avaliar antes do procedimento."
