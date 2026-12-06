@@ -228,8 +228,8 @@ def _quantidade_total(dose, peso, conc_valor, conc_unidade, freq_horas, dias, cl
             return None
         vol = por_tomada_mg / conc
         ext = {1: "uma", 2: "duas"}.get(tomadas, _extenso(tomadas))
-        return (f"{tomadas} ({ext}) {'aplicação' if tomadas == 1 else 'aplicações'} de ≈ {_fmt(vol)} mL "
-                f"(total ≈ {_fmt(vol * tomadas)} mL), na clínica")
+        # curto de propósito: o campo de cobrança é estreito; a dose por aplicação já está no campo Dose
+        return f"{tomadas} ({ext}) {'aplicação' if tomadas == 1 else 'aplicações'} · total {_fmt(vol * tomadas)} mL"
     if conc_unidade == "mg/mL":
         total_ml = por_tomada_mg / conc * tomadas
         return f"1 (um) frasco — volume do tratamento completo ≈ {_fmt(total_ml)} mL"
@@ -923,13 +923,13 @@ def _antidoto_paracetamol(grupo: str, peso, texto_caso: str, suspeita: str, iten
          "dosagem": f"140 mg/kg ({_fmt(round(mg_ataque))} mg ≈ {_fmt(round(v_ataque, 2))} mL), via intravenosa lenta",
          "frequencia": "Dose única (ataque)", "duracao": "1ª aplicação",
          "observacoes": "Diluir em NaCl 0,9% (cerca de 1:3) e administrar IV lenta em 15 a 20 minutos, com filtro quando disponível. Confira a concentração do frasco.",
-         "quantidade": f"1 (uma) aplicação de ≈ {_fmt(round(v_ataque, 2))} mL (total ≈ {_fmt(round(v_ataque, 2))} mL), na clínica"},
+         "quantidade": f"1 (uma) aplicação · total {_fmt(round(v_ataque, 2))} mL"},
         {**base,
          "medicamento": "Acetilcisteína solução injetável 100 mg/mL — manutenção",
          "dosagem": f"70 mg/kg ({_fmt(round(mg_manut))} mg ≈ {_fmt(round(v_manut, 2))} mL), via intravenosa lenta",
          "frequencia": "A cada 6 horas (QID)", "duracao": "7 aplicações (36 a 48 horas)",
          "observacoes": "Mesma diluição e velocidade do ataque. Reavaliar metemoglobinemia, hemograma (corpúsculos de Heinz) e enzimas hepáticas.",
-         "quantidade": f"7 (sete) aplicações de ≈ {_fmt(round(v_manut, 2))} mL (total ≈ {_fmt(round(v_manut * 7, 2))} mL), na clínica"},
+         "quantidade": f"7 (sete) aplicações · total {_fmt(round(v_manut * 7, 2))} mL"},
     ]
     alertas = [
         "Intoxicação por paracetamol: antídoto = acetilcisteína 140 mg/kg de ataque e 70 mg/kg a cada 6 h por 7 aplicações (36 a 48 h), "
@@ -1251,8 +1251,8 @@ def _montar_receita(dados: dict, peso: Optional[float], grupo: str,
             lista_txt = f" (lista {lista_controle})" if lista_controle else ""
             if tipo == "CLINICA":   # aplicado na clínica: não há receituário para o tutor, só o controle interno
                 alertas.append(
-                    f"{nome}: medicamento de controle especial{lista_txt} (Portaria SVS/MS 344/98). Aplicação na clínica: "
-                    f"registre no controle de medicamentos controlados da clínica; não há receituário para o tutor.{nota_lista}"
+                    f"{nome}: medicamento de controle especial{lista_txt} (Portaria SVS/MS 344/98). "
+                    f"Registre no controle de medicamentos controlados da clínica; não há receituário para o tutor.{nota_lista}"
                 )
             else:
                 alertas.append(
