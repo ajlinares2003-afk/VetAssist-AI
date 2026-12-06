@@ -1365,12 +1365,7 @@ def _montar_receita(dados: dict, peso: Optional[float], grupo: str,
     clinicos = [it for it in itens if it.get("tipo_uso") == "CLINICA"]
     if clinicos:
         itens = [it for it in itens if it.get("tipo_uso") != "CLINICA"]
-        # Uma linha de cabeçalho com a regra comum e uma linha curta por aplicação (nome · dose · frequência · total).
-        avisos = ["Aplicações na clínica (não vão para o tutor): registrar no prontuário."] + [
-            f"{it['medicamento']}: {it['dosagem']} · {it['frequencia']} · {it.get('quantidade') or it['duracao']}"
-            for it in clinicos
-        ]
-        alertas = avisos + alertas
+        # As aplicações não entram nos alertas: aparecem no quadro próprio da receita (campo aplicacoes_clinica).
     return {"itens": itens, "alertas": alertas[:15], "aplicacoes_clinica": clinicos}
 
 
