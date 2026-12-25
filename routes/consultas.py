@@ -664,6 +664,9 @@ def sugestoes_copiloto_multimodal(
         consulta_atual = db.query(Consulta).filter(Consulta.id == consulta_id).first() if consulta_id else None
         ja_internado = bool(consulta_atual and str(consulta_atual.status or "").startswith("Em Internação"))
         especie_real = (animal_db.especie if animal_db and animal_db.especie else especie) or "Não informada"
+        # o formulário nem sempre envia a idade: usa a do cadastro do animal, senão a IA dirá que "não foi informada"
+        if not idade and animal_db is not None:
+            idade = getattr(animal_db, "idade", None) or None
 
         nomes_arquivos_originais = []
         anexos_salvos = []

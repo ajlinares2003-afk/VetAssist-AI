@@ -1883,7 +1883,7 @@ def _garantir_exames_cardiacos(exames: list, d: dict, limite: int) -> list:
             "nome": "NT-proBNP (biomarcador cardíaco)",
             "categoria": "LABORATORIAL",
             "prioridade": "ROTINA",
-            "justificativa": "Marcador de estresse miocárdico: ajuda a distinguir causa cardíaca de não cardíaca em gato com dispneia, taquipneia ou síncope.",
+            "justificativa": "Marcador de estresse miocárdico: ajuda a diferenciar causa cardíaca de não cardíaca quando há suspeita de cardiopatia ou taquicardia persistente.",
         })
     # hemograma e bioquímica (função renal e eletrólitos, essenciais antes de diurético) também ficam protegidos
     protegidos = re.compile(r"eco|eletrocardio|ecg|radiograf|torac|pressao arterial|probnp|hemograma|bioquimic|eletrolit")
