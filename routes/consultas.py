@@ -370,7 +370,8 @@ def ha_indicacao_cirurgica(texto: str) -> bool:
     """Opinião explícita da IA (última linha do parecer) tem prioridade; senão, varredura por termos."""
     m = re.search(r"indica[çc][ãa]o cir[úu]rgica\s*:\s*(sim|n[ãa]o|a confirmar)", (texto or "").lower())
     if m:
-        return m.group(1) != "não" and m.group(1) != "nao"
+        # só "Sim" ativa o aviso: "A CONFIRMAR" é pendência, não indicação já detectada
+        return m.group(1) == "sim"
     """True se o parecer indica cirurgia em pelo menos uma menção que não esteja negada."""
     t = (texto or "").lower()
     for termo in _TERMOS_CIRURGIA:
