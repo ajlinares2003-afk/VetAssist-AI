@@ -1744,7 +1744,7 @@ def _garantir_lipase_pancreatica(exames: list, d: dict, limite: int) -> list:
         return exames
     if len(exames) >= limite:
         baixo = [i for i, e in enumerate(exames)
-                 if any(t in _norm(e["nome"]) for t in ("proteina/creatinina", "proteina creatinina", "upc", "urocultura"))]
+                 if any(t in _norm(e["nome"]) for t in ("urocultura",))]
         rotina = [i for i, e in enumerate(exames) if e["prioridade"] != "URGENTE"]
         exames.pop(baixo[-1] if baixo else (rotina[-1] if rotina else len(exames) - 1))
     exames.append({
@@ -1939,7 +1939,7 @@ def _garantir_exame_da_suspeita(exames: list, d: dict, limite: int) -> list:
         return exames
     if len(exames) >= limite:
         baixo = [i for i, e in enumerate(exames)
-                 if any(t in _norm(e["nome"]) for t in ("proteina/creatinina", "proteina creatinina", "upc", "urocultura"))]
+                 if any(t in _norm(e["nome"]) for t in ("urocultura",))]
         rotina = [i for i, e in enumerate(exames) if e["prioridade"] != "URGENTE"]
         alvo = baixo[-1] if baixo else (rotina[-1] if rotina else len(exames) - 1)
         exames.pop(alvo)
@@ -1976,7 +1976,7 @@ _ALERTAS_LIPIDOSE = [
     "tratamento e não deve aguardar a confirmação diagnóstica; iniciar após a reidratação e a estabilização, com "
     "realimentação gradual (risco de síndrome de realimentação).",
     "Fluidoterapia na lipidose: preferir NaCl 0,9% ou Plasma-Lyte com suplementação de potássio conforme os eletrólitos; "
-    "evitar Ringer com lactato e soluções com glicose.",
+    "evitar Ringer com lactato e soluções com glicose, exceto se houver hipoglicemia documentada (então a glicose é indicada conforme a glicemia).",
 ]
 
 
@@ -2246,12 +2246,13 @@ def sugerir_exames(
         return _corrigir_acentos({"exames": resposta_exames, "ja_realizados": ja_realizados, "provedor": resp.provedor,
                 "modelo": resp.modelo, "aviso": aviso})
     resp_final = {
-        "exames": _garantir_exames_cardiacos(_garantir_urinalise_checkup(_garantir_coagulograma_hepatico(_ajustar_exames_esporotricose(_garantir_exame_da_suspeita(
+        # por último: o guarda pré-anestésico não pode ser removido pelas vagas dos guardas anteriores (idempotente)
+        "exames": _garantir_pre_anestesia_retorno(_garantir_exames_cardiacos(_garantir_urinalise_checkup(_garantir_coagulograma_hepatico(_ajustar_exames_esporotricose(_garantir_exame_da_suspeita(
             _garantir_triagem_brucella(exames_ia, d), d, MAX_EXAMES_CHECKUP if d.get("solicitar_exames_preventivos") else MAX_EXAMES),
             d, MAX_EXAMES_CHECKUP if d.get("solicitar_exames_preventivos") else MAX_EXAMES),
             d, MAX_EXAMES_CHECKUP if d.get("solicitar_exames_preventivos") else MAX_EXAMES),
             d, MAX_EXAMES_CHECKUP if d.get("solicitar_exames_preventivos") else MAX_EXAMES),
-            d, MAX_EXAMES_CHECKUP if d.get("solicitar_exames_preventivos") else MAX_EXAMES),
+            d, MAX_EXAMES_CHECKUP if d.get("solicitar_exames_preventivos") else MAX_EXAMES), d),
         "provedor": resp.provedor,
         "modelo": resp.modelo,
         "aviso": aviso,
