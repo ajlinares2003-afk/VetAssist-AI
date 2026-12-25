@@ -1953,14 +1953,20 @@ def _garantir_exame_da_suspeita(exames: list, d: dict, limite: int) -> list:
     return exames
 
 
+def _texto_suspeita(d: dict) -> str:
+    """Só a suspeita principal e a queixa. Diferenciais citados no parecer NÃO contam: mencionar um diagnóstico
+    diferencial não é confirmá-lo, e antes disso os alertas e exames disparavam em cascata."""
+    return _norm(f"{d.get('suspeita_diagnostica') or ''} {d.get('queixa_principal') or ''}")
+
+
 def _suspeita_shunt(d: dict) -> bool:
-    """Shunt portossistêmico / encefalopatia hepática no caso (suspeita, parecer ou queixa)."""
-    return bool(re.search(r"portossistem|shunt|encefalopatia hepatica|desvio portossist", _norm(_texto_do_caso(d))))
+    """Shunt portossistêmico / encefalopatia hepática como suspeita principal ou na queixa."""
+    return bool(re.search(r"portossistem|shunt|encefalopatia hepatica|desvio portossist", _texto_suspeita(d)))
 
 
 def _suspeita_lipidose(d: dict) -> bool:
-    # o alerta de lipidose só vale se o quadro NÃO for de shunt/encefalopatia (o parecer pode citar lipidose só como diferencial)
-    return bool(re.search(r"lipidose", _norm(_texto_do_caso(d)))) and not _suspeita_shunt(d)
+    # o alerta de lipidose só vale como suspeita principal, e não quando o quadro for de shunt/encefalopatia
+    return bool(re.search(r"lipidose", _texto_suspeita(d))) and not _suspeita_shunt(d)
 
 
 _ALERTAS_SHUNT = [
